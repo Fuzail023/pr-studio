@@ -3,11 +3,11 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import {
-  ChevronRight,
-  Clock,
-  Film,
-  Search,
-  Subtitles,
+    ChevronRight,
+    Clock,
+    Film,
+    Search,
+    Subtitles,
 } from 'lucide-react';
 
 type Drama = { id: number; title: string; slug: string; image_url?: string | null; subtitles: { id: number }[] };
@@ -60,7 +60,9 @@ export default function DramaSearch({ dramas }: { dramas: Drama[] }) {
                         >
                             {/* Drama Card Background Image */}
                             <img
-                                src={d.image_url || '/mehmet-bg.png'}
+                                fetchPriority={idx < 2 ? 'high' : 'auto'}
+                                loading={idx < 2 ? 'eager' : 'lazy'}
+                                src={d.image_url || '/mehmet-bg.webp'}
                                 alt=""
                                 aria-hidden="true"
                                 className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-45 transition-transform duration-500 ease-out group-hover:scale-105 group-hover:opacity-60"

@@ -1,20 +1,28 @@
 import { Suspense } from 'react';
-import { connection } from 'next/server';
 import { AlertCircle, Download, Languages, Loader2, Sparkles } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import DramaSearch from './DramaSearch';
+import { cacheLife } from 'next/cache';
+
+async function getDramas() {
+  'use cache';
+  cacheLife('minutes');
+  const { data, error } = await supabase
+    .from('dramas').select('*, subtitles(id)').order('title');
+  if (error) throw new Error(error.message);
+  return data;
+}
 
 async function DramaList() {
-  await connection();
-  const { data, error } = await supabase
-    .from('dramas')
-    .select('*, subtitles(id)')
-    .order('title');
-  if (error) {
+  let data;
+  try {
+    data = await getDramas();
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to load dramas';
     return (
       <div className="animate-scale-in flex items-center gap-3 rounded-xl border border-rose-500/25 bg-rose-500/10 p-4 text-sm text-rose-200">
         <AlertCircle className="h-5 w-5 shrink-0 text-rose-400" />
-        <p>{error.message}</p>
+        <p>{message}</p>
       </div>
     );
   }

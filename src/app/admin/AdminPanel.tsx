@@ -34,6 +34,28 @@ function slugify(title: string) {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
+async function compress(file: File) {
+  const img = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 1280 / img.width);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas context unavailable');
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error('Image compress fail ho gaya'))),
+        'image/webp',
+        0.75
+      )
+    );
+  } finally {
+    img.close();
+  }
+}
+
 async function uploadImage(file: File, folder: string, namePrefix: string) {
   if (!file.type.startsWith('image/')) {
     return { url: null, error: 'Sirf image file upload karen' };
@@ -41,9 +63,19 @@ async function uploadImage(file: File, folder: string, namePrefix: string) {
   if (file.size > 2 * 1024 * 1024) {
     return { url: null, error: 'Image 2 MB se bari hai' };
   }
-  const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
+  let blob: Blob;
+  try {
+    blob = await compress(file);
+  } catch (err) {
+    return {
+      url: null,
+      error: err instanceof Error ? err.message : 'Image compress fail ho gaya',
+    };
+  }
+  const ext = blob.type.split('/')[1] || 'webp';
   const path = `${folder}/${namePrefix}-${Date.now()}.${ext}`;
-  const up = await supabase.storage.from('subs').upload(path, file, { upsert: true });
+  const up = await supabase.storage.from('subs')
+    .upload(path, blob, { contentType: blob.type, cacheControl: '31536000' });
   if (up.error) return { url: null, error: up.error.message };
   const { data } = supabase.storage.from('subs').getPublicUrl(path);
   return { url: data.publicUrl, error: null };
@@ -435,7 +467,7 @@ export default function AdminPanel() {
                   Drama Series
                 </label>
                 <select name="drama" required defaultValue="" className={`${fieldClass} invalid:text-zinc-500`}>
-  <option value="" disabled hidden>Drama chunen</option>
+                  <option value="" disabled hidden>Drama chunen</option>
                   {dramas.map((d) => (
                     <option key={d.id} value={d.id} className='text-white'>
                       {d.title}
@@ -602,7 +634,7 @@ export default function AdminPanel() {
                           <div className="flex min-w-0 items-center gap-3">
                             <div className="relative h-11 w-16 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-black/50">
                               <img
-                                src={d.image_url || '/mehmet-bg.png'}
+                                src={d.image_url || '/mehmet-bg.webp'}
                                 alt={d.title}
                                 className="h-full w-full object-cover"
                               />
@@ -764,11 +796,10 @@ export default function AdminPanel() {
                                   S{s.season}E{s.episode}
                                 </span>
                                 <span
-                                  className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold uppercase ${
-                                    s.lang === 'ur'
+                                  className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold uppercase ${s.lang === 'ur'
                                       ? 'border-amber-400/25 bg-amber-500/10 text-amber-300'
                                       : 'border-sky-400/25 bg-sky-500/10 text-sky-300'
-                                  }`}
+                                    }`}
                                 >
                                   {s.lang}
                                 </span>

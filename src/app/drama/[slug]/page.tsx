@@ -47,7 +47,7 @@ async function Episodes({ params }: { params: Promise<{ slug: string }> }) {
   }
   if (!drama) notFound();
 
-  const dramaBg = (drama as { image_url?: string | null }).image_url || '/mehmet-bg.png';
+  const dramaBg = (drama as { image_url?: string | null }).image_url || '/mehmet-bg.webp';
   const subtitles = (drama.subtitles ?? []) as SubtitleRow[];
 
   return (
@@ -58,6 +58,7 @@ async function Episodes({ params }: { params: Promise<{ slug: string }> }) {
           src={dramaBg}
           alt=""
           aria-hidden="true"
+          fetchPriority="high"
           className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top opacity-80"
         />
         {/* Soft left fade for title legibility + strong bottom fade into #07070a */}
@@ -157,6 +158,7 @@ async function Episodes({ params }: { params: Promise<{ slug: string }> }) {
                         src={s.image_url}
                         alt=""
                         aria-hidden="true"
+                        loading="lazy"
                         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-55 transition-transform duration-500 ease-out group-hover:scale-105 group-hover:opacity-70"
                       />
                       <div

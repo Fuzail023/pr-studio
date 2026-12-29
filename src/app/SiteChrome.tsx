@@ -4,6 +4,7 @@ import { Suspense, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Clapperboard, /* Home, */ ShieldCheck } from 'lucide-react';
+import SplashScreen from './SplashScreen';
 
 function SiteHeader() {
   const pathname = usePathname();
@@ -13,6 +14,7 @@ function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-white/8 bg-[#07070a]/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
         <Link
+          id="navbar-brand-logo"
           href="/"
           className="group flex items-center gap-2.5 focus:outline-none"
         >
@@ -84,6 +86,10 @@ function SiteFooter() {
 export default function SiteChrome({ children }: { children: ReactNode }) {
   return (
     <>
+      <Suspense fallback={null}>
+        <SplashScreen />
+      </Suspense>
+
       <Suspense fallback={null}>
         <SiteHeader />
       </Suspense>
